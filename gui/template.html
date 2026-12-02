@@ -1,0 +1,1037 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' blob:; worker-src blob:; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="color-scheme" content="light dark">
+  <title>彩票中奖概率算法提高</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --page: #f9f9f7;
+      --surface: #fcfcfb;
+      --surface-2: #f3f3ef;
+      --text: #0b0b0b;
+      --text-2: #52514e;
+      --muted: #898781;
+      --border: rgba(11, 11, 11, 0.12);
+      --grid: #e1e0d9;
+      --series-1: #2a78d6;
+      --series-2: #eb6834;
+      --good: #006300;
+      --warning: #8a5a00;
+      --critical: #b42323;
+      --shadow: 0 12px 34px rgba(11, 11, 11, 0.07);
+      --radius: 18px;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        color-scheme: dark;
+        --page: #0d0d0d;
+        --surface: #1a1a19;
+        --surface-2: #232321;
+        --text: #f0efec;
+        --text-2: #c3c2b7;
+        --muted: #898781;
+        --border: rgba(255, 255, 255, 0.12);
+        --grid: #2c2c2a;
+        --series-1: #3987e5;
+        --series-2: #d95926;
+        --good: #0ca30c;
+        --warning: #fab219;
+        --critical: #e66767;
+        --shadow: 0 12px 34px rgba(0, 0, 0, 0.28);
+      }
+    }
+    :root[data-theme="dark"] {
+      color-scheme: dark;
+      --page: #0d0d0d;
+      --surface: #1a1a19;
+      --surface-2: #232321;
+      --text: #f0efec;
+      --text-2: #c3c2b7;
+      --muted: #898781;
+      --border: rgba(255, 255, 255, 0.12);
+      --grid: #2c2c2a;
+      --series-1: #3987e5;
+      --series-2: #d95926;
+      --good: #0ca30c;
+      --warning: #fab219;
+      --critical: #e66767;
+      --shadow: 0 12px 34px rgba(0, 0, 0, 0.28);
+    }
+    * { box-sizing: border-box; }
+    html { background: var(--page); }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--page);
+      color: var(--text);
+      font-family: system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      line-height: 1.5;
+      -webkit-text-size-adjust: 100%;
+    }
+    button, input, select { font: inherit; }
+    button, input, select { min-height: 44px; }
+    button { cursor: pointer; }
+    button:disabled { cursor: wait; opacity: 0.58; }
+    :focus-visible {
+      outline: 3px solid var(--series-1);
+      outline-offset: 3px;
+    }
+    .shell {
+      width: min(1120px, 100%);
+      margin: 0 auto;
+      padding: max(18px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(28px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+    }
+    .topbar {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+    .eyebrow {
+      margin: 0 0 4px;
+      color: var(--text-2);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+    h1 {
+      margin: 0;
+      font-size: clamp(24px, 4vw, 38px);
+      line-height: 1.18;
+      letter-spacing: -0.03em;
+    }
+    .subtitle { margin: 8px 0 0; color: var(--text-2); max-width: 760px; }
+    .theme-button {
+      flex: 0 0 auto;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      background: var(--surface);
+      color: var(--text);
+      padding: 0 16px;
+    }
+    .notice {
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--series-2);
+      border-radius: 14px;
+      background: var(--surface);
+      padding: 14px 16px;
+      color: var(--text-2);
+      margin-bottom: 18px;
+    }
+    .notice strong { color: var(--text); }
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 4px;
+      padding: 4px;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      background: var(--surface);
+      margin-bottom: 18px;
+    }
+    .tab {
+      border: 0;
+      border-radius: 10px;
+      background: transparent;
+      color: var(--text-2);
+      padding: 10px 8px;
+      font-weight: 700;
+    }
+    .tab[aria-selected="true"] { background: var(--surface-2); color: var(--text); }
+    .panel[hidden] { display: none; }
+    .panel-grid {
+      display: grid;
+      grid-template-columns: minmax(280px, 390px) minmax(0, 1fr);
+      gap: 18px;
+      align-items: start;
+    }
+    .card {
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--surface);
+      box-shadow: var(--shadow);
+      padding: 18px;
+      min-width: 0;
+    }
+    .card + .card { margin-top: 18px; }
+    .card h2 { margin: 0 0 4px; font-size: 19px; }
+    .card h3 { margin: 18px 0 10px; font-size: 15px; }
+    .hint { margin: 0 0 16px; color: var(--text-2); font-size: 13px; }
+    .field { margin-bottom: 13px; }
+    .field label, .field-label {
+      display: block;
+      margin-bottom: 6px;
+      color: var(--text-2);
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .field input, .field select {
+      width: 100%;
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      background: var(--surface-2);
+      color: var(--text);
+      padding: 10px 12px;
+    }
+    .field-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .primary, .secondary {
+      border-radius: 11px;
+      padding: 11px 15px;
+      font-weight: 800;
+    }
+    .primary { border: 1px solid var(--series-1); background: var(--series-1); color: #fff; }
+    .secondary { border: 1px solid var(--border); background: var(--surface-2); color: var(--text); }
+    .actions { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 14px; }
+    .status {
+      min-height: 24px;
+      margin: 12px 0 0;
+      color: var(--text-2);
+      font-size: 13px;
+    }
+    .status[data-kind="error"] { color: var(--critical); }
+    .status[data-kind="warning"] { color: var(--warning); }
+    .status[data-kind="success"] { color: var(--good); }
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin: 14px 0 18px;
+    }
+    .stat {
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      background: var(--surface-2);
+      padding: 13px;
+      min-width: 0;
+    }
+    .stat-label { color: var(--text-2); font-size: 12px; font-weight: 700; }
+    .stat-value {
+      margin-top: 4px;
+      font-size: clamp(21px, 3vw, 29px);
+      font-weight: 800;
+      line-height: 1.15;
+      overflow-wrap: anywhere;
+    }
+    .stat-note { margin-top: 5px; color: var(--muted); font-size: 11px; overflow-wrap: anywhere; }
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      -webkit-overflow-scrolling: touch;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+    th, td { padding: 10px 11px; text-align: left; border-bottom: 1px solid var(--border); white-space: nowrap; }
+    th { color: var(--text-2); background: var(--surface-2); font-size: 12px; }
+    tr:last-child td { border-bottom: 0; }
+    details { margin-top: 14px; }
+    summary { cursor: pointer; color: var(--text-2); font-weight: 700; padding: 8px 0; }
+    .chart { margin: 14px 0 6px; }
+    .legend { display: flex; flex-wrap: wrap; gap: 14px; margin: 0 0 12px; color: var(--text-2); font-size: 12px; }
+    .legend-item { display: inline-flex; align-items: center; gap: 6px; }
+    .swatch { width: 14px; height: 8px; border-radius: 2px; display: inline-block; }
+    .bar-row { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 10px; align-items: center; margin: 10px 0; }
+    .bar-label { color: var(--text-2); font-size: 12px; }
+    .bar-track { position: relative; height: 24px; border-radius: 4px; background: var(--surface-2); }
+    .bar-fill {
+      position: absolute;
+      inset: 0 auto 0 0;
+      min-width: 2px;
+      border-radius: 0 4px 4px 0;
+    }
+    .bar-value {
+      margin-top: 4px;
+      color: var(--text-2);
+      font-size: 12px;
+      font-variant-numeric: tabular-nums;
+    }
+    [data-tooltip] { position: relative; }
+    [data-tooltip]::after {
+      content: attr(data-tooltip);
+      position: absolute;
+      z-index: 20;
+      left: 50%;
+      bottom: calc(100% + 8px);
+      transform: translateX(-50%);
+      width: max-content;
+      max-width: min(280px, 78vw);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      background: var(--surface);
+      color: var(--text);
+      box-shadow: var(--shadow);
+      padding: 8px 10px;
+      font-size: 12px;
+      line-height: 1.35;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 120ms ease;
+    }
+    [data-tooltip]:hover::after, [data-tooltip]:focus-visible::after { opacity: 1; }
+    .ci-chart { padding: 18px 8px 8px; }
+    .ci-track {
+      position: relative;
+      height: 44px;
+      margin: 0 8px;
+      border-radius: 8px;
+      background: var(--surface-2);
+    }
+    .ci-zero {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 1px;
+      background: var(--muted);
+    }
+    .ci-interval {
+      position: absolute;
+      top: 19px;
+      height: 6px;
+      border-radius: 3px;
+      background: var(--series-1);
+    }
+    .ci-point {
+      position: absolute;
+      top: 15px;
+      width: 14px;
+      height: 14px;
+      margin-left: -7px;
+      border-radius: 50%;
+      background: var(--series-1);
+      border: 2px solid var(--surface);
+      padding: 0;
+    }
+    .ci-labels { display: flex; justify-content: space-between; gap: 8px; margin-top: 8px; color: var(--text-2); font-size: 12px; font-variant-numeric: tabular-nums; }
+    .ticket-list { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .ticket {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 4px;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      background: var(--surface-2);
+      padding: 6px 9px;
+      font-size: 12px;
+    }
+    .ball { min-width: 23px; text-align: center; font-weight: 800; font-variant-numeric: tabular-nums; }
+    .ball.red { color: var(--text); }
+    .ball.blue { color: var(--series-1); }
+    .ticket-index { color: var(--muted); margin-right: 2px; }
+    .empty { color: var(--muted); padding: 18px 0; }
+    .footer { margin-top: 22px; color: var(--muted); font-size: 12px; }
+    .fallback-banner { border-color: var(--series-2); }
+    @media (max-width: 899px) {
+      .panel-grid { grid-template-columns: minmax(0, 1fr); }
+      .shell { padding-left: max(12px, env(safe-area-inset-left)); padding-right: max(12px, env(safe-area-inset-right)); }
+      .card { padding: 15px; }
+      .topbar { gap: 10px; }
+      .theme-button { padding: 0 12px; }
+    }
+    @media (max-width: 430px) {
+      .stats { grid-template-columns: minmax(0, 1fr); }
+      .field-row { grid-template-columns: minmax(0, 1fr); gap: 0; }
+      .tabs { gap: 2px; }
+      .tab { font-size: 13px; padding: 10px 4px; }
+      .bar-row { grid-template-columns: 54px minmax(0, 1fr); }
+      .topbar { align-items: center; }
+      .subtitle { font-size: 13px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      * { transition: none !important; }
+    }
+    @media print {
+      .theme-button, .tabs, .actions { display: none !important; }
+      .panel[hidden] { display: block !important; }
+      body, .card { background: #fff !important; color: #000 !important; box-shadow: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <div>
+        <p class="eyebrow">Lottery Probability Lab · Offline</p>
+        <h1>彩票中奖概率算法提高</h1>
+        <p class="subtitle">双色球精确概率、组合覆盖优化与蒙特卡洛验证。单文件、离线可用、手机自适应。</p>
+      </div>
+      <button class="theme-button" id="theme-toggle" type="button" aria-label="切换亮暗主题">主题</button>
+    </header>
+
+    <div class="notice" id="math-notice">
+      <strong>数学边界：</strong>独立随机开奖下，算法不能提高单注中奖概率。本工具只优化指定目标事件的组合覆盖，不预测开奖，不构成购彩建议。
+    </div>
+
+    <nav class="tabs" role="tablist" aria-label="分析功能">
+      <button class="tab" id="tab-analyze" role="tab" aria-selected="true" aria-controls="panel-analyze" data-tab="analyze" type="button">概率分析</button>
+      <button class="tab" id="tab-optimize" role="tab" aria-selected="false" aria-controls="panel-optimize" data-tab="optimize" type="button" tabindex="-1">组合优化</button>
+      <button class="tab" id="tab-simulate" role="tab" aria-selected="false" aria-controls="panel-simulate" data-tab="simulate" type="button" tabindex="-1">模拟验证</button>
+    </nav>
+
+    <main>
+      <section class="panel" id="panel-analyze" role="tabpanel" aria-labelledby="tab-analyze">
+        <div class="panel-grid">
+          <form class="card" id="analyze-form">
+            <h2>概率分析</h2>
+            <p class="hint">奖金单位为元。默认值只是显式假设，不代表官方当期奖金政策。</p>
+            <div id="prize-fields" class="field-row"></div>
+            <div class="actions"><button class="primary" type="submit" data-run>重新计算</button></div>
+            <p class="status" id="analyze-status" role="status" aria-live="polite"></p>
+          </form>
+          <div class="card" id="analyze-result" aria-live="polite">
+            <h2>精确概率与期望收益</h2>
+            <p class="hint">内部使用 BigInt 既约分数，展示阶段才转为浮点数。</p>
+            <div id="analyze-stats"></div>
+            <div id="analyze-table"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel" id="panel-optimize" role="tabpanel" aria-labelledby="tab-optimize" hidden>
+        <div class="panel-grid">
+          <form class="card" id="optimize-form">
+            <h2>组合覆盖优化</h2>
+            <p class="hint">在固定注数预算下，减少不同注对同一目标开奖结果的重复覆盖。</p>
+            <div class="field-row">
+              <div class="field"><label for="opt-tickets">注数</label><input id="opt-tickets" type="number" min="1" max="500" value="50" required></div>
+              <div class="field"><label for="opt-candidates">候选池</label><input id="opt-candidates" type="number" min="50" max="20000" value="2500" required></div>
+            </div>
+            <div class="field-row">
+              <div class="field"><label for="opt-seed">随机种子</label><input id="opt-seed" type="number" min="0" max="4294967295" value="20261202" required></div>
+              <div class="field"><label for="opt-red">目标红球数</label><input id="opt-red" type="number" min="0" max="6" value="3" required></div>
+            </div>
+            <div class="field"><label for="opt-blue">目标蓝球数</label><select id="opt-blue"><option value="1">恰好 1 个</option><option value="0">恰好 0 个</option><option value="any">蓝球不限</option></select></div>
+            <div class="actions"><button class="primary" type="submit" data-run>开始优化</button></div>
+            <p class="status" id="optimize-status" role="status" aria-live="polite"></p>
+          </form>
+          <div class="card" id="optimize-result" aria-live="polite">
+            <h2>优化结果</h2>
+            <p class="hint">覆盖率只对声明目标事件成立；头奖概率仍等于不同注数除以总组合数。</p>
+            <div id="optimize-stats"></div>
+            <div id="optimize-chart"></div>
+            <div id="optimize-table"></div>
+            <h3>选中号码</h3>
+            <div id="optimize-tickets"></div>
+            <div class="actions">
+              <button class="secondary" id="copy-tickets" type="button">复制号码</button>
+              <button class="secondary" id="export-tickets" type="button">导出 CSV</button>
+              <button class="secondary" id="export-optimize" type="button">导出 JSON</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel" id="panel-simulate" role="tabpanel" aria-labelledby="tab-simulate" hidden>
+        <div class="panel-grid">
+          <form class="card" id="simulate-form">
+            <h2>蒙特卡洛验证</h2>
+            <p class="hint">同一批开奖结果分别评估随机组合与优化组合，形成配对差异。</p>
+            <div class="field-row">
+              <div class="field"><label for="sim-tickets">注数</label><input id="sim-tickets" type="number" min="1" max="500" value="50" required></div>
+              <div class="field"><label for="sim-candidates">候选池</label><input id="sim-candidates" type="number" min="50" max="20000" value="2500" required></div>
+            </div>
+            <div class="field-row">
+              <div class="field"><label for="sim-draws">模拟期数</label><input id="sim-draws" type="number" min="1" max="100000" value="1000" required></div>
+              <div class="field"><label for="sim-seed">随机种子</label><input id="sim-seed" type="number" min="0" max="4294967295" value="20261202" required></div>
+            </div>
+            <div class="field-row">
+              <div class="field"><label for="sim-red">目标红球数</label><input id="sim-red" type="number" min="0" max="6" value="3" required></div>
+              <div class="field"><label for="sim-blue">目标蓝球数</label><select id="sim-blue"><option value="1">恰好 1 个</option><option value="0">恰好 0 个</option><option value="any">蓝球不限</option></select></div>
+            </div>
+            <div class="actions"><button class="primary" type="submit" data-run>开始模拟</button></div>
+            <p class="status" id="simulate-status" role="status" aria-live="polite"></p>
+          </form>
+          <div class="card" id="simulate-result" aria-live="polite">
+            <h2>模拟结果</h2>
+            <p class="hint">有限样本观察不是数学证明；目标命中率改善不等价于正期望。</p>
+            <div id="simulate-stats"></div>
+            <div id="simulate-chart"></div>
+            <div id="simulate-table"></div>
+            <div class="actions"><button class="secondary" id="export-simulate" type="button">导出 JSON</button></div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      本文件不访问网络，不依赖 CDN。手机端若从微信等应用直接打开而限制本地脚本，请改用浏览器打开或“分享到 Safari/Chrome”。
+    </footer>
+  </div>
+
+  <noscript><div class="notice">此页面需要启用 JavaScript 才能运行数学分析。</div></noscript>
+
+  <script id="lottery-core">__LOTTERY_MAIN_BUNDLE__</script>
+  <script id="lottery-worker" type="javascript/worker">__LOTTERY_WORKER_BUNDLE__
+const __lotteryOperations = {
+  analyze: 'analyzeSsq',
+  optimize: 'optimizePortfolio',
+  simulate: 'simulatePortfolio'
+};
+self.onmessage = function (event) {
+  const data = event.data || {};
+  try {
+    const operation = __lotteryOperations[data.command];
+    if (!operation || typeof LotteryCore[operation] !== 'function') {
+      throw new Error('未知计算命令: ' + data.command);
+    }
+    const result = LotteryCore[operation](data.params || {});
+    self.postMessage({ id: data.id, ok: true, result: result });
+  } catch (error) {
+    self.postMessage({ id: data.id, ok: false, error: error && error.message ? error.message : String(error) });
+  }
+};
+  </script>
+  <script id="lottery-app">
+    (function () {
+      'use strict';
+      const core = globalThis.LotteryCore;
+      const $ = function (id) { return document.getElementById(id); };
+      const forceWorkerOff = new URLSearchParams(location.search).get('worker') === 'off';
+      const operationNames = { analyze: 'analyzeSsq', optimize: 'optimizePortfolio', simulate: 'simulatePortfolio' };
+      const state = { busy: false, requestId: 0, analysis: null, optimize: null, simulate: null, worker: null, workerUrl: null };
+      const numberFormat = new Intl.NumberFormat('zh-CN');
+
+      function el(tag, className, text) {
+        const node = document.createElement(tag);
+        if (className) node.className = className;
+        if (text !== undefined) node.textContent = String(text);
+        return node;
+      }
+
+      function formatInt(value) { return numberFormat.format(value); }
+      function formatPercent(value, digits) {
+        if (value === null || value === undefined || !Number.isFinite(value)) return '—';
+        if (value !== 0 && Math.abs(value) < 0.000001) return (value * 100).toExponential(3) + '%';
+        return (value * 100).toFixed(digits === undefined ? 4 : digits) + '%';
+      }
+      function formatPoints(value) { return (value * 100).toFixed(4) + ' 个百分点'; }
+      function formatYuanFromCents(value) { return '¥' + numberFormat.format(value / 100); }
+
+      function setStatus(id, text, kind) {
+        const node = $(id);
+        node.textContent = text || '';
+        node.dataset.kind = kind || '';
+      }
+
+      function setBusy(busy) {
+        state.busy = busy;
+        document.querySelectorAll('button[data-run]').forEach(function (button) { button.disabled = busy; });
+        document.body.setAttribute('aria-busy', busy ? 'true' : 'false');
+      }
+
+      function renderStats(containerId, items) {
+        const container = $(containerId);
+        container.replaceChildren();
+        const grid = el('div', 'stats');
+        for (const item of items) {
+          const tile = el('div', 'stat');
+          tile.append(el('div', 'stat-label', item.label));
+          tile.append(el('div', 'stat-value', item.value));
+          if (item.note) tile.append(el('div', 'stat-note', item.note));
+          grid.append(tile);
+        }
+        container.append(grid);
+      }
+
+      function renderTable(containerId, headers, rows, caption) {
+        const container = $(containerId);
+        container.replaceChildren();
+        const details = el('details');
+        details.append(el('summary', '', caption || '查看表格'));
+        const wrap = el('div', 'table-wrap');
+        wrap.tabIndex = 0;
+        wrap.setAttribute('role', 'region');
+        wrap.setAttribute('aria-label', caption || '结果表格');
+        const table = el('table');
+        const thead = el('thead');
+        const headRow = el('tr');
+        for (const header of headers) headRow.append(el('th', '', header));
+        thead.append(headRow);
+        table.append(thead);
+        const tbody = el('tbody');
+        for (const row of rows) {
+          const tr = el('tr');
+          for (const cell of row) tr.append(el('td', '', cell));
+          tbody.append(tr);
+        }
+        table.append(tbody);
+        wrap.append(table);
+        details.append(wrap);
+        container.append(details);
+      }
+
+      function nextFrame() {
+        return new Promise(function (resolve) {
+          if (typeof requestAnimationFrame === 'function') requestAnimationFrame(function () { setTimeout(resolve, 0); });
+          else setTimeout(resolve, 0);
+        });
+      }
+
+      function workerFailure(message) {
+        const error = new Error(message || '后台计算不可用');
+        error.workerFallback = true;
+        return error;
+      }
+
+      function stopWorker() {
+        if (state.worker) {
+          state.worker.terminate();
+          state.worker = null;
+        }
+        if (state.workerUrl) {
+          URL.revokeObjectURL(state.workerUrl);
+          state.workerUrl = null;
+        }
+      }
+
+      function runInWorker(command, params) {
+        return new Promise(function (resolve, reject) {
+          if (forceWorkerOff || typeof Worker === 'undefined' || typeof Blob === 'undefined' || typeof URL.createObjectURL !== 'function') {
+            reject(workerFailure());
+            return;
+          }
+          let worker;
+          let url;
+          try {
+            const source = $('lottery-worker').textContent;
+            const blob = new Blob([source], { type: 'text/javascript' });
+            url = URL.createObjectURL(blob);
+            worker = new Worker(url);
+          } catch (error) {
+            if (url) URL.revokeObjectURL(url);
+            reject(workerFailure(error && error.message));
+            return;
+          }
+          state.worker = worker;
+          state.workerUrl = url;
+          const id = state.requestId;
+          let settled = false;
+          const finish = function (error, result) {
+            if (settled) return;
+            settled = true;
+            clearTimeout(timer);
+            worker.onmessage = null;
+            worker.onerror = null;
+            worker.onmessageerror = null;
+            stopWorker();
+            if (error) reject(error);
+            else resolve(result);
+          };
+          const timer = setTimeout(function () {
+            finish(new Error('计算超时，请降低注数、候选池或模拟期数后重试。'));
+          }, 180000);
+          worker.onmessage = function (event) {
+            const data = event.data || {};
+            if (data.id !== id) return;
+            if (data.ok) finish(null, data.result);
+            else finish(new Error(data.error || '计算失败'));
+          };
+          worker.onerror = function (event) {
+            if (event && event.preventDefault) event.preventDefault();
+            finish(workerFailure('当前浏览器无法启动后台计算'));
+          };
+          worker.onmessageerror = function () {
+            finish(workerFailure('后台计算结果无法读取'));
+          };
+          try {
+            worker.postMessage({ id: id, command: command, params: params });
+          } catch (error) {
+            finish(workerFailure(error && error.message));
+          }
+        });
+      }
+
+      async function runOperation(command, params, statusId) {
+        if (state.busy) return null;
+        state.requestId += 1;
+        const requestId = state.requestId;
+        setBusy(true);
+        setStatus(statusId, command === 'analyze' ? '正在计算精确概率…' : '正在后台计算，请稍候…', '');
+        let usedFallback = false;
+        try {
+          let result;
+          if (command === 'analyze') {
+            result = core.analyzeSsq(params);
+          } else {
+            try {
+              result = await runInWorker(command, params);
+            } catch (error) {
+              if (!error.workerFallback) throw error;
+              usedFallback = true;
+              stopWorker();
+              setStatus(statusId, '当前浏览器不支持后台计算，已切换主线程；计算期间页面可能短暂无响应。', 'warning');
+              await nextFrame();
+              result = core[operationNames[command]](params);
+            }
+          }
+          if (requestId !== state.requestId) return null;
+          setStatus(
+            statusId,
+            usedFallback ? '计算完成（主线程模式；当前浏览器不支持后台计算）。' : '计算完成。',
+            usedFallback ? 'warning' : 'success'
+          );
+          return result;
+        } catch (error) {
+          if (requestId === state.requestId) setStatus(statusId, error.message || String(error), 'error');
+          return null;
+        } finally {
+          if (requestId === state.requestId) setBusy(false);
+        }
+      }
+
+      function readPrizes() {
+        const prizes = {};
+        for (let tier = 1; tier <= 6; tier += 1) {
+          const input = $('prize-' + tier);
+          if (input.value.trim() !== '') prizes[tier] = Number(input.value);
+        }
+        return prizes;
+      }
+
+      function renderAnalysis(result) {
+        state.analysis = result;
+        renderStats('analyze-stats', [
+          { label: '总组合数', value: formatInt(result.totalCombinations), note: '33 红选 6 × 16 蓝选 1' },
+          { label: '任意奖级概率', value: formatPercent(result.anyPrize.probability, 6), note: result.anyPrize.probabilityExact },
+          { label: '单注期望收益', value: '¥' + result.expectedValueCents.value.toFixed(4), note: '基于当前奖金假设' },
+          { label: 'RTP', value: formatPercent(result.returnToPlayer.value, 2), note: '庄家优势 ' + formatPercent(result.houseEdge.value, 2) }
+        ]);
+        const rows = result.tiers.map(function (tier) {
+          return [
+            tier.tier + ' 等奖',
+            tier.patterns.map(function (pattern) { return pattern.red + ' 红 + ' + pattern.blue + ' 蓝'; }).join(' / '),
+            formatInt(tier.winningCombinations),
+            formatPercent(tier.probability, 8),
+            tier.probabilityExact,
+            '¥' + numberFormat.format(tier.assumedPrizeYuan)
+          ];
+        });
+        renderTable('analyze-table', ['奖级', '命中模式', '组合数', '概率', '精确分数', '假设奖金'], rows, '查看奖级明细');
+      }
+
+      async function submitAnalyze(event) {
+        event.preventDefault();
+        const result = await runOperation('analyze', { prizes: readPrizes() }, 'analyze-status');
+        if (result) renderAnalysis(result);
+      }
+
+      function readTarget(prefix) {
+        return {
+          targetRed: Number($(prefix + '-red').value),
+          targetBlue: $(prefix + '-blue').value === 'any' ? null : Number($(prefix + '-blue').value)
+        };
+      }
+
+      function readPortfolioOptions(prefix) {
+        return {
+          tickets: Number($(prefix + '-tickets').value),
+          candidates: Number($(prefix + '-candidates').value),
+          seed: Number($(prefix + '-seed').value),
+          targetRed: Number($(prefix + '-red').value),
+          targetBlue: $(prefix + '-blue').value === 'any' ? null : Number($(prefix + '-blue').value)
+        };
+      }
+
+      function renderCoverageChart(result) {
+        const container = $('optimize-chart');
+        container.replaceChildren();
+        const chart = el('div', 'chart');
+        chart.setAttribute('role', 'img');
+        chart.setAttribute('aria-label', '优化组合与随机基线覆盖目标结果数量比较');
+        const legend = el('div', 'legend');
+        const optimizedKey = el('span', 'legend-item');
+        optimizedKey.append(el('span', 'swatch'));
+        optimizedKey.lastChild.style.background = 'var(--series-1)';
+        optimizedKey.append(document.createTextNode('优化组合'));
+        const randomKey = el('span', 'legend-item');
+        randomKey.append(el('span', 'swatch'));
+        randomKey.lastChild.style.background = 'var(--series-2)';
+        randomKey.append(document.createTextNode('随机基线'));
+        legend.append(optimizedKey, randomKey);
+        chart.append(legend);
+        const max = Math.max(1, result.selectedTickets * result.target.coveragePerTicket);
+        const rows = [
+          { label: '优化', value: result.optimized.coveredOutcomes, color: 'var(--series-1)' },
+          { label: '随机', value: result.randomBaseline.coveredOutcomes, color: 'var(--series-2)' }
+        ];
+        for (const row of rows) {
+          const line = el('div', 'bar-row');
+          const label = el('div', 'bar-label', row.label);
+          const body = el('div');
+          const track = el('div', 'bar-track');
+          track.tabIndex = 0;
+          track.setAttribute('role', 'img');
+          track.setAttribute('aria-label', row.label + '覆盖 ' + formatInt(row.value) + ' 个目标结果');
+          track.dataset.tooltip = row.label + '：' + formatInt(row.value) + ' / 理论上限 ' + formatInt(max);
+          const fill = el('div', 'bar-fill');
+          fill.style.width = (row.value / max * 100) + '%';
+          fill.style.background = row.color;
+          track.append(fill);
+          body.append(track, el('div', 'bar-value', formatInt(row.value) + ' / ' + formatInt(max)));
+          line.append(label, body);
+          chart.append(line);
+        }
+        container.append(chart);
+      }
+
+      function ticketsToText(result) {
+        return result.tickets.map(function (ticket, index) {
+          return (index + 1) + '. 红球 ' + ticket.red.map(function (n) { return String(n).padStart(2, '0'); }).join(' ') + '  蓝球 ' + String(ticket.blue).padStart(2, '0');
+        }).join('\n');
+      }
+
+      function renderTickets(result) {
+        const container = $('optimize-tickets');
+        container.replaceChildren();
+        const list = el('div', 'ticket-list');
+        result.tickets.forEach(function (ticket, index) {
+          const item = el('div', 'ticket');
+          item.append(el('span', 'ticket-index', '#' + (index + 1)));
+          for (const number of ticket.red) item.append(el('span', 'ball red', String(number).padStart(2, '0')));
+          item.append(el('span', 'ball blue', String(ticket.blue).padStart(2, '0')));
+          list.append(item);
+        });
+        container.append(list);
+      }
+
+      function renderOptimization(result) {
+        state.optimize = result;
+        renderStats('optimize-stats', [
+          { label: '优化覆盖', value: formatInt(result.optimized.coveredOutcomes), note: result.optimized.probabilityExact },
+          { label: '随机基线覆盖', value: formatInt(result.randomBaseline.coveredOutcomes), note: result.randomBaseline.probabilityExact },
+          { label: '目标概率提升', value: formatPoints(result.lift.absolute), note: result.lift.relative === null ? '相对提升不可计算' : '相对提升 ' + formatPercent(result.lift.relative, 2) },
+          { label: '头奖概率', value: formatPercent(result.jackpotProbability.value, 8), note: result.jackpotProbability.exact + '，优化不改变' }
+        ]);
+        renderCoverageChart(result);
+        renderTable('optimize-table', ['指标', '数值'], [
+          ['目标事件', result.target.description],
+          ['目标宇宙', formatInt(result.target.universeSize)],
+          ['每注覆盖', formatInt(result.target.coveragePerTicket)],
+          ['优化组合', result.selectedTickets + ' 注'],
+          ['优化覆盖', formatInt(result.optimized.coveredOutcomes)],
+          ['随机覆盖', formatInt(result.randomBaseline.coveredOutcomes)],
+          ['算法', result.algorithm]
+        ], '查看优化指标');
+        renderTickets(result);
+      }
+
+      async function submitOptimize(event) {
+        event.preventDefault();
+        const tickets = Number($('opt-tickets').value);
+        $('opt-candidates').min = String(tickets);
+        const result = await runOperation('optimize', readPortfolioOptions('opt'), 'optimize-status');
+        if (result) renderOptimization(result);
+      }
+
+      function renderCiChart(result) {
+        const container = $('simulate-chart');
+        container.replaceChildren();
+        const lift = result.targetHitRateLift;
+        const interval = lift.confidence95;
+        const values = [0, interval.lower, interval.upper, lift.absolute];
+        let min = Math.min.apply(null, values);
+        let max = Math.max.apply(null, values);
+        if (max - min < 1e-9) { min -= 0.001; max += 0.001; }
+        const padding = (max - min) * 0.12;
+        min -= padding;
+        max += padding;
+        const position = function (value) { return (value - min) / (max - min) * 100; };
+        const chart = el('div', 'chart ci-chart');
+        chart.setAttribute('role', 'img');
+        chart.setAttribute('aria-label', '配对目标命中率差异的 95% 置信区间');
+        const track = el('div', 'ci-track');
+        const zero = el('div', 'ci-zero');
+        zero.style.left = position(0) + '%';
+        track.append(zero);
+        const segment = el('div', 'ci-interval');
+        segment.style.left = position(interval.lower) + '%';
+        segment.style.width = Math.max(0.5, position(interval.upper) - position(interval.lower)) + '%';
+        segment.tabIndex = 0;
+        segment.dataset.tooltip = '95% CI：' + formatPercent(interval.lower, 4) + ' 到 ' + formatPercent(interval.upper, 4);
+        segment.setAttribute('aria-label', segment.dataset.tooltip);
+        track.append(segment);
+        const point = el('button', 'ci-point');
+        point.type = 'button';
+        point.style.left = position(lift.absolute) + '%';
+        point.dataset.tooltip = '点估计：' + formatPoints(lift.absolute);
+        point.setAttribute('aria-label', point.dataset.tooltip);
+        track.append(point);
+        chart.append(track);
+        const labels = el('div', 'ci-labels');
+        labels.append(el('span', '', formatPercent(interval.lower, 4)));
+        labels.append(el('span', '', '0'));
+        labels.append(el('span', '', formatPercent(interval.upper, 4)));
+        chart.append(labels);
+        container.append(chart);
+      }
+
+      function renderSimulation(result) {
+        state.simulate = result;
+        const interval = result.targetHitRateLift.confidence95;
+        const includesZero = interval.lower <= 0 && interval.upper >= 0;
+        renderStats('simulate-stats', [
+          { label: '随机命中率', value: formatPercent(result.randomBaseline.targetHitRate, 3), note: result.randomBaseline.targetHits + ' / ' + result.draws + ' 期' },
+          { label: '优化命中率', value: formatPercent(result.optimized.targetHitRate, 3), note: result.optimized.targetHits + ' / ' + result.draws + ' 期' },
+          { label: '绝对差异', value: formatPoints(result.targetHitRateLift.absolute), note: includesZero ? '95% 区间包含 0' : '95% 区间不包含 0' },
+          { label: '优化 ROI', value: formatPercent(result.optimized.roi, 2), note: '基于奖金假设' }
+        ]);
+        renderCiChart(result);
+        renderTable('simulate-table', ['指标', '随机组合', '优化组合'], [
+          ['目标命中次数', result.randomBaseline.targetHits, result.optimized.targetHits],
+          ['目标命中率', formatPercent(result.randomBaseline.targetHitRate, 4), formatPercent(result.optimized.targetHitRate, 4)],
+          ['投入（分）', result.randomBaseline.stakeCents, result.optimized.stakeCents],
+          ['奖金（分）', result.randomBaseline.payoutCents, result.optimized.payoutCents],
+          ['ROI', formatPercent(result.randomBaseline.roi, 2), formatPercent(result.optimized.roi, 2)]
+        ], '查看模拟明细');
+      }
+
+      async function submitSimulate(event) {
+        event.preventDefault();
+        const tickets = Number($('sim-tickets').value);
+        $('sim-candidates').min = String(tickets);
+        const params = readPortfolioOptions('sim');
+        params.draws = Number($('sim-draws').value);
+        const result = await runOperation('simulate', params, 'simulate-status');
+        if (result) renderSimulation(result);
+      }
+
+      function downloadFile(name, text, type) {
+        const blob = new Blob([text], { type: type || 'text/plain;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const anchor = document.createElement('a');
+        anchor.href = url;
+        anchor.download = name;
+        document.body.append(anchor);
+        anchor.click();
+        anchor.remove();
+        setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+      }
+
+      async function copyText(text) {
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(text);
+            return;
+          }
+        } catch (error) {}
+        const textarea = document.createElement('textarea');
+        textarea.value = text;
+        textarea.style.position = 'fixed';
+        textarea.style.opacity = '0';
+        document.body.append(textarea);
+        textarea.select();
+        const ok = document.execCommand && document.execCommand('copy');
+        textarea.remove();
+        if (!ok) throw new Error('当前浏览器不允许复制，请手动选择文本。');
+      }
+
+      function switchTab(name, focus) {
+        document.querySelectorAll('[data-tab]').forEach(function (tab) {
+          const selected = tab.dataset.tab === name;
+          tab.setAttribute('aria-selected', selected ? 'true' : 'false');
+          tab.tabIndex = selected ? 0 : -1;
+          if (selected && focus) tab.focus();
+        });
+        document.querySelectorAll('.panel').forEach(function (panel) { panel.hidden = panel.id !== 'panel-' + name; });
+      }
+
+      function initTheme() {
+        const button = $('theme-toggle');
+        try {
+          const saved = localStorage.getItem('lottery-theme');
+          if (saved === 'light' || saved === 'dark') document.documentElement.dataset.theme = saved;
+        } catch (error) {}
+        button.addEventListener('click', function () {
+          const current = document.documentElement.dataset.theme;
+          const dark = current ? current === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+          const next = dark ? 'light' : 'dark';
+          document.documentElement.dataset.theme = next;
+          try { localStorage.setItem('lottery-theme', next); } catch (error) {}
+        });
+      }
+
+      function initTabs() {
+        const tabs = Array.from(document.querySelectorAll('[data-tab]'));
+        tabs.forEach(function (tab, index) {
+          tab.addEventListener('click', function () { switchTab(tab.dataset.tab, false); });
+          tab.addEventListener('keydown', function (event) {
+            if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+            event.preventDefault();
+            const direction = event.key === 'ArrowRight' ? 1 : -1;
+            const next = tabs[(index + direction + tabs.length) % tabs.length];
+            switchTab(next.dataset.tab, true);
+          });
+        });
+        const initial = location.hash.replace('#', '');
+        if (['analyze', 'optimize', 'simulate'].includes(initial)) switchTab(initial, false);
+      }
+
+      function initPrizeFields() {
+        const container = $('prize-fields');
+        for (let tier = 1; tier <= 6; tier += 1) {
+          const field = el('div', 'field');
+          const label = el('label', '', tier + ' 等奖（元）');
+          label.htmlFor = 'prize-' + tier;
+          const input = el('input');
+          input.id = 'prize-' + tier;
+          input.type = 'number';
+          input.min = '0';
+          input.step = 'any';
+          input.value = String(core.DEFAULT_PRIZES_YUAN[tier]);
+          field.append(label, input);
+          container.append(field);
+        }
+      }
+
+      function bindEvents() {
+        $('analyze-form').addEventListener('submit', submitAnalyze);
+        $('optimize-form').addEventListener('submit', submitOptimize);
+        $('simulate-form').addEventListener('submit', submitSimulate);
+        $('opt-tickets').addEventListener('input', function () { $('opt-candidates').min = $('opt-tickets').value; });
+        $('sim-tickets').addEventListener('input', function () { $('sim-candidates').min = $('sim-tickets').value; });
+        $('copy-tickets').addEventListener('click', async function () {
+          if (!state.optimize) return;
+          try { await copyText(ticketsToText(state.optimize)); setStatus('optimize-status', '号码已复制。', 'success'); }
+          catch (error) { setStatus('optimize-status', error.message, 'error'); }
+        });
+        $('export-tickets').addEventListener('click', function () {
+          if (!state.optimize) return;
+          const rows = ['ticket,red,blue'];
+          state.optimize.tickets.forEach(function (ticket, index) {
+            rows.push((index + 1) + ',"' + ticket.red.join(' ') + '",' + ticket.blue);
+          });
+          downloadFile('lottery-tickets.csv', rows.join('\n'), 'text/csv;charset=utf-8');
+        });
+        $('export-optimize').addEventListener('click', function () {
+          if (state.optimize) downloadFile('lottery-optimize.json', JSON.stringify(state.optimize, null, 2), 'application/json;charset=utf-8');
+        });
+        $('export-simulate').addEventListener('click', function () {
+          if (state.simulate) downloadFile('lottery-simulate.json', JSON.stringify(state.simulate, null, 2), 'application/json;charset=utf-8');
+        });
+        window.addEventListener('beforeunload', stopWorker);
+      }
+
+      function init() {
+        if (!core) throw new Error('数学内核加载失败，请重新构建 HTML。');
+        initTheme();
+        initTabs();
+        initPrizeFields();
+        bindEvents();
+        renderAnalysis(core.analyzeSsq({ prizes: readPrizes() }));
+        setStatus('analyze-status', '已加载精确概率结果。', 'success');
+      }
+
+      try { init(); }
+      catch (error) {
+        setStatus('analyze-status', error.message || String(error), 'error');
+      }
+    })();
+  </script>
+</body>
+</html>

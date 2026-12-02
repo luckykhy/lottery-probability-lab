@@ -1,0 +1,172 @@
+{
+  "id": "khy-lottery-analysis",
+  "name": "Khy Lottery Analysis",
+  "version": "0.1.0",
+  "description": "双色球精确概率、固定预算组合覆盖优化与蒙特卡洛验证；不预测随机开奖。",
+  "kind": "runtime",
+  "namespace": "lottery",
+  "engines": {
+    "khy": ">=1.1.0"
+  },
+  "main": "index.js",
+  "capabilities": [
+    "tools"
+  ],
+  "tools": [
+    {
+      "name": "LotteryAnalyze",
+      "description": "精确计算双色球各奖级组合数、概率、总中奖概率、期望收益、RTP 与庄家优势。奖金单位为元，默认值为显式假设。",
+      "category": "analysis",
+      "risk": "low",
+      "aliases": [
+        "lottery_analyze"
+      ],
+      "searchHint": "双色球 彩票 概率 组合数 期望收益 RTP 数学分析",
+      "isReadOnly": true,
+      "isConcurrencySafe": true,
+      "maxResultSizeChars": 30000,
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "prizes": {
+            "type": "object",
+            "description": "可选奖金表，键为 1-6 奖级，单位为元；缺省使用明确标注的假设值。",
+            "additionalProperties": {
+              "type": "number",
+              "minimum": 0
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "LotteryOptimize",
+      "description": "用贪心集合覆盖优化固定注数预算下的目标事件覆盖，输出优化组合、随机基线、覆盖率差值与头奖概率。",
+      "category": "analysis",
+      "risk": "low",
+      "aliases": [
+        "lottery_optimize"
+      ],
+      "searchHint": "双色球 组合覆盖 优化 预算 去重 目标事件 贪心",
+      "isReadOnly": true,
+      "isConcurrencySafe": true,
+      "maxResultSizeChars": 50000,
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "tickets": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 500,
+            "default": 100
+          },
+          "candidates": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 20000
+          },
+          "seed": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 4294967295,
+            "default": 20261202
+          },
+          "targetRed": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 6,
+            "default": 3
+          },
+          "targetBlue": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "enum": [
+              0,
+              1,
+              null
+            ],
+            "default": 1,
+            "description": "0 或 1 表示恰好命中蓝球数；null 表示蓝球不限。"
+          }
+        }
+      }
+    },
+    {
+      "name": "LotterySimulate",
+      "description": "用固定种子的蒙特卡洛模拟对照随机组合与优化组合，输出目标命中率、配对差异 95% 置信区间、投入产出与理论覆盖率。",
+      "category": "analysis",
+      "risk": "low",
+      "aliases": [
+        "lottery_simulate"
+      ],
+      "searchHint": "双色球 蒙特卡洛 模拟 置信区间 ROI 策略验证",
+      "isReadOnly": true,
+      "isConcurrencySafe": true,
+      "maxResultSizeChars": 30000,
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "tickets": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 500,
+            "default": 100
+          },
+          "candidates": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 20000
+          },
+          "draws": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100000,
+            "default": 20000
+          },
+          "seed": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 4294967295,
+            "default": 20261202
+          },
+          "targetRed": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 6,
+            "default": 3
+          },
+          "targetBlue": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "enum": [
+              0,
+              1,
+              null
+            ],
+            "default": 1
+          },
+          "prizes": {
+            "type": "object",
+            "description": "可选奖金表，键为 1-6 奖级，单位为元。",
+            "additionalProperties": {
+              "type": "number",
+              "minimum": 0
+            }
+          }
+        }
+      }
+    }
+  ],
+  "permissions": {
+    "network": false,
+    "spawn": false,
+    "database": false
+  }
+}

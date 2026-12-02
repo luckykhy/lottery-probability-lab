@@ -1,0 +1,16 @@
+{
+  "name": "lottery-probability-lab",
+  "version": "0.1.0",
+  "private": true,
+  "description": "双色球精确概率、组合覆盖优化与蒙特卡洛验证，可作为 KhyAiHub 外部工具扩展安装。",
+  "scripts": {
+    "test": "node --test gui.test.js extension/khy-lottery-analysis/test/*.test.js",
+    "build:gui": "node scripts/build-gui.js",
+    "cli": "node extension/khy-lottery-analysis/cli.js",
+    "verify:khy": "node scripts/verify-khy.js",
+    "install:khy": "node scripts/install-khy.js"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
